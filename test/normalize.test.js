@@ -1,0 +1,246 @@
+"use strict";
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  normalizeSubject,
+  normalizeMessage,
+  gerundToImperative,
+  capitalize,
+} = require("../src/normalize");
+
+// -- capitalize --
+
+describe("capitalize", () => {
+  it("capitalizes the first letter", () => {
+    assert.equal(capitalize("hello"), "Hello");
+  });
+
+  it("returns empty string unchanged", () => {
+    assert.equal(capitalize(""), "");
+  });
+
+  it("leaves already capitalized strings alone", () => {
+    assert.equal(capitalize("Hello"), "Hello");
+  });
+});
+
+// -- gerundToImperative --
+
+describe("gerundToImperative", () => {
+  it("converts known gerunds from the map", () => {
+    assert.equal(gerundToImperative("adding"), "Add");
+    assert.equal(gerundToImperative("fixing"), "Fix");
+    assert.equal(gerundToImperative("removing"), "Remove");
+    assert.equal(gerundToImperative("refactoring"), "Refactor");
+  });
+
+  it("is case-insensitive", () => {
+    assert.equal(gerundToImperative("Adding"), "Add");
+    assert.equal(gerundToImperative("FIXING"), "Fix");
+  });
+
+  it("handles words in the extended map", () => {
+    assert.equal(gerundToImperative("formatting"), "Format");
+    assert.equal(gerundToImperative("loading"), "Load");
+    assert.equal(gerundToImperative("optimizing"), "Optimize");
+    assert.equal(gerundToImperative("committing"), "Commit");
+  });
+
+  it("does NOT mangle non-gerund words ending in -ing", () => {
+    assert.equal(gerundToImperative("Spring"), "Spring");
+    assert.equal(gerundToImperative("String"), "String");
+    assert.equal(gerundToImperative("Bring"), "Bring");
+    assert.equal(gerundToImperative("Sing"), "Sing");
+    assert.equal(gerundToImperative("king"), "King");
+    assert.equal(gerundToImperative("thing"), "Thing");
+    assert.equal(gerundToImperative("ring"), "Ring");
+  });
+
+  it("returns unknown -ing words capitalized but unmodified", () => {
+    assert.equal(gerundToImperative("frobnicating"), "Frobnicating");
+  });
+});
+
+// -- normalizeSubject --
+
+describe("normalizeSubject", () => {
+  it("capitalizes a lowercase subject", () => {
+    assert.equal(normalizeSubject("fix the bug"), "Fix the bug");
+  });
+
+  it("converts leading gerund to imperative", () => {
+    assert.equal(normalizeSubject("adding new feature"), "Add new feature");
+    assert.equal(normalizeSubject("fixing broken test"), "Fix broken test");
+  });
+
+  it("does not mangle non-gerund -ing words in subject", () => {
+    assert.equal(normalizeSubject("Spring cleanup"), "Spring cleanup");
+    assert.equal(normalizeSubject("Bring back old behavior"), "Bring back old behavior");
+    assert.equal(normalizeSubject("String parsing improvements"), "String parsing improvements");
+  });
+
+  it("removes trailing period", () => {
+    assert.equal(normalizeSubject("Fix the bug."), "Fix the bug");
+    assert.equal(normalizeSubject("Fix the bug..."), "Fix the bug");
+  });
+
+  it("standardizes [TICKET] prefix format", () => {
+    assert.equal(
+      normalizeSubject("[ENG-15683] add feature"),
+      "[ENG-15683] Add feature"
+    );
+  });
+
+  it("standardizes TICKET/ prefix format", () => {
+    assert.equal(
+      normalizeSubject("ENG-15685/ adding feature"),
+      "[ENG-15685] Add feature"
+    );
+  });
+
+  it("standardizes TICKET - prefix format", () => {
+    assert.equal(
+      normalizeSubject("ENG-15979 - fix the thing"),
+      "[ENG-15979] Fix the thing"
+    );
+  });
+
+  it("standardizes TICKET: prefix format", () => {
+    assert.equal(
+      normalizeSubject("ENG-100: updating config"),
+      "[ENG-100] Update config"
+    );
+  });
+
+  it("handles ticket-only subject without trailing whitespace", () => {
+    assert.equal(normalizeSubject("[ENG-123]"), "[ENG-123]");
+    assert.equal(normalizeSubject("ENG-456/"), "[ENG-456]");
+    assert.equal(normalizeSubject("ENG-789 - "), "[ENG-789]");
+  });
+
+  it("truncates long subjects to 72 chars", () => {
+    const long = "Fix " + "a".repeat(100);
+    const result = normalizeSubject(long);
+    assert.ok(result.length <= 72, `Expected <= 72 chars, got ${result.length}`);
+    assert.ok(result.endsWith("..."));
+  });
+
+  it("returns empty/whitespace input unchanged", () => {
+    assert.equal(normalizeSubject(""), "");
+    assert.equal(normalizeSubject("   "), "   ");
+  });
+
+  it("handles a subject that is already correct", () => {
+    assert.equal(normalizeSubject("Add new feature"), "Add new feature");
+  });
+});
+
+// -- conventional commit prefixes --
+
+describe("conventional commit prefixes", () => {
+  it("preserves feat: prefix in lowercase", () => {
+    assert.equal(normalizeSubject("feat: add button"), "feat: add button");
+  });
+
+  it("preserves fix: prefix in lowercase", () => {
+    assert.equal(normalizeSubject("fix: correct typo"), "fix: correct typo");
+  });
+
+  it("preserves chore: prefix", () => {
+    assert.equal(normalizeSubject("chore: update deps"), "chore: update deps");
+  });
+
+  it("preserves docs: prefix", () => {
+    assert.equal(normalizeSubject("docs: add README"), "docs: add README");
+  });
+
+  it("preserves scoped conventional prefix", () => {
+    assert.equal(
+      normalizeSubject("feat(auth): add login"),
+      "feat(auth): add login"
+    );
+    assert.equal(
+      normalizeSubject("fix(ui): correct alignment"),
+      "fix(ui): correct alignment"
+    );
+  });
+
+  it("still converts gerunds after conventional prefix", () => {
+    assert.equal(
+      normalizeSubject("feat: adding new button"),
+      "feat: Add new button"
+    );
+  });
+
+  it("still removes trailing period after conventional prefix", () => {
+    assert.equal(
+      normalizeSubject("fix: correct the typo."),
+      "fix: correct the typo"
+    );
+  });
+
+  it("does not treat unknown prefixes as conventional", () => {
+    assert.equal(
+      normalizeSubject("hello: world"),
+      "Hello: world"
+    );
+  });
+
+  it("combines ticket reference with conventional prefix", () => {
+    assert.equal(
+      normalizeSubject("[ENG-100] feat: add feature"),
+      "[ENG-100] feat: add feature"
+    );
+  });
+
+  it("preserves all recognized conventional types", () => {
+    const types = ["feat", "fix", "chore", "docs", "style", "refactor", "perf", "test", "build", "ci", "revert"];
+    for (const type of types) {
+      const result = normalizeSubject(`${type}: do something`);
+      assert.equal(result, `${type}: do something`, `Failed for type: ${type}`);
+    }
+  });
+});
+
+// -- normalizeMessage --
+
+describe("normalizeMessage", () => {
+  it("normalizes only the subject line", () => {
+    const input = "adding stuff.\n\nThis is the body.\nMore details here.";
+    const expected = "Add stuff\n\nThis is the body.\nMore details here.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+
+  it("preserves comment lines", () => {
+    const input =
+      "# Please enter the commit message\nfixing typo.\n\n# Changes:";
+    const result = normalizeMessage(input);
+    assert.ok(result.startsWith("# Please enter the commit message\n"));
+    assert.ok(result.includes("Fix typo"));
+  });
+
+  it("handles message with only comments", () => {
+    const input = "# comment\n# another comment";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("returns empty input unchanged", () => {
+    assert.equal(normalizeMessage(""), "");
+    assert.equal(normalizeMessage(null), null);
+  });
+
+  it("handles ticket + gerund + trailing period in full message", () => {
+    const input =
+      "ENG-15685/ adding new endpoint.\n\nDetailed description of changes.";
+    const expected =
+      "[ENG-15685] Add new endpoint\n\nDetailed description of changes.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+
+  it("preserves conventional commit prefix in full message", () => {
+    const input = "feat: adding login page\n\nImplements OAuth flow.";
+    const expected = "feat: Add login page\n\nImplements OAuth flow.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+});

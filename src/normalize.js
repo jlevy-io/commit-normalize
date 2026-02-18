@@ -1,0 +1,232 @@
+"use strict";
+
+// Common gerund-to-imperative mappings.
+const GERUND_MAP = {
+  adding: "Add",
+  removing: "Remove",
+  fixing: "Fix",
+  updating: "Update",
+  changing: "Change",
+  creating: "Create",
+  deleting: "Delete",
+  moving: "Move",
+  renaming: "Rename",
+  refactoring: "Refactor",
+  improving: "Improve",
+  implementing: "Implement",
+  introducing: "Introduce",
+  handling: "Handle",
+  enabling: "Enable",
+  disabling: "Disable",
+  replacing: "Replace",
+  merging: "Merge",
+  splitting: "Split",
+  converting: "Convert",
+  migrating: "Migrate",
+  upgrading: "Upgrade",
+  downgrading: "Downgrade",
+  configuring: "Configure",
+  setting: "Set",
+  getting: "Get",
+  making: "Make",
+  running: "Run",
+  testing: "Test",
+  logging: "Log",
+  supporting: "Support",
+  bumping: "Bump",
+  cleaning: "Clean",
+  dropping: "Drop",
+  wrapping: "Wrap",
+  loading: "Load",
+  building: "Build",
+  formatting: "Format",
+  committing: "Commit",
+  skipping: "Skip",
+  pinning: "Pin",
+  shipping: "Ship",
+  stripping: "Strip",
+  stopping: "Stop",
+  mapping: "Map",
+  tagging: "Tag",
+  flagging: "Flag",
+  trimming: "Trim",
+  scanning: "Scan",
+  planning: "Plan",
+  patching: "Patch",
+  watching: "Watch",
+  catching: "Catch",
+  fetching: "Fetch",
+  matching: "Match",
+  launching: "Launch",
+  dispatching: "Dispatch",
+  publishing: "Publish",
+  finishing: "Finish",
+  establishing: "Establish",
+  deprecating: "Deprecate",
+  generating: "Generate",
+  validating: "Validate",
+  initializing: "Initialize",
+  normalizing: "Normalize",
+  serializing: "Serialize",
+  optimizing: "Optimize",
+  synchronizing: "Synchronize",
+  documenting: "Document",
+  abstracting: "Abstract",
+  extracting: "Extract",
+  restructuring: "Restructure",
+  rewriting: "Rewrite",
+  reverting: "Revert",
+  restoring: "Restore",
+};
+
+const MAX_SUBJECT_LENGTH = 72;
+
+// Conventional commit prefixes that should be preserved as-is (lowercase).
+const CONVENTIONAL_PREFIXES = new Set([
+  "feat",
+  "fix",
+  "chore",
+  "docs",
+  "style",
+  "refactor",
+  "perf",
+  "test",
+  "build",
+  "ci",
+  "revert",
+]);
+
+// Matches ticket references in several common formats:
+//   [ENG-12345] ...
+//   ENG-12345/ ...
+//   ENG-12345 - ...
+//   ENG-12345: ...
+const TICKET_RE =
+  /^\[?([A-Z]+-\d+)\]?[\s/:\-]*(.*)$/;
+
+// Matches a conventional commit prefix line: "type: message" or "type(scope): message"
+const CONVENTIONAL_RE =
+  /^([a-z]+)(\([^)]*\))?:\s*(.*)$/;
+
+/**
+ * Convert a gerund (present participle) to imperative form.
+ * Only uses the explicit lookup table to avoid false positives on
+ * non-gerund words ending in "-ing" (e.g. Spring, String, Bring).
+ */
+function gerundToImperative(word) {
+  const lower = word.toLowerCase();
+  if (GERUND_MAP[lower]) {
+    return GERUND_MAP[lower];
+  }
+  // No fallback heuristic — return the word capitalized as-is to avoid
+  // mangling non-gerund words like "Spring", "String", "Bring".
+  return capitalize(word);
+}
+
+function capitalize(str) {
+  if (!str) return str;
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+/**
+ * Normalize a commit message subject line.
+ *
+ * Rules applied (in order):
+ * 1. Extract and standardize ticket reference to "[TICKET-123] " prefix
+ * 2. Recognize and preserve conventional commit prefixes (feat, fix, etc.)
+ * 3. Convert leading gerund to imperative mood
+ * 4. Capitalize the first letter of the subject (unless conventional prefix)
+ * 5. Remove trailing period from subject
+ * 6. Truncate subject to 72 characters (with ellipsis)
+ */
+function normalizeSubject(subject) {
+  if (!subject || !subject.trim()) return subject;
+
+  let line = subject.trim();
+  let ticket = null;
+
+  // Step 1: Extract ticket reference.
+  const ticketMatch = line.match(TICKET_RE);
+  if (ticketMatch) {
+    ticket = ticketMatch[1];
+    line = ticketMatch[2].trim();
+  }
+
+  // Step 2: Check for conventional commit prefix.
+  const conventionalMatch = line.match(CONVENTIONAL_RE);
+  let conventionalPrefix = null;
+  if (conventionalMatch && CONVENTIONAL_PREFIXES.has(conventionalMatch[1])) {
+    conventionalPrefix = conventionalMatch[1] + (conventionalMatch[2] || "") + ":";
+    line = conventionalMatch[3].trim();
+  }
+
+  // Step 3: Convert leading gerund to imperative.
+  if (line) {
+    const words = line.split(/\s+/);
+    if (words.length > 0 && words[0].toLowerCase().endsWith("ing") && words[0].length > 3) {
+      words[0] = gerundToImperative(words[0]);
+      line = words.join(" ");
+    }
+  }
+
+  // Step 4: Capitalize the first letter (only if no conventional prefix).
+  if (!conventionalPrefix) {
+    line = capitalize(line);
+  }
+
+  // Step 5: Remove trailing period.
+  line = line.replace(/\.+$/, "");
+
+  // Step 6: Reassemble with conventional prefix if present.
+  if (conventionalPrefix) {
+    line = line ? `${conventionalPrefix} ${line}` : conventionalPrefix;
+  }
+
+  // Step 7: Prepend ticket reference in standard format.
+  if (ticket) {
+    line = line ? `[${ticket}] ${line}` : `[${ticket}]`;
+  }
+
+  // Step 8: Truncate to max length.
+  if (line.length > MAX_SUBJECT_LENGTH) {
+    line = line.slice(0, MAX_SUBJECT_LENGTH - 3) + "...";
+  }
+
+  return line;
+}
+
+/**
+ * Normalize a full commit message (subject + body).
+ * Only the subject line (first line) is modified.
+ * Comment lines (starting with #) are preserved as-is.
+ */
+function normalizeMessage(message) {
+  if (!message || !message.trim()) return message;
+
+  const lines = message.split("\n");
+
+  // Find the first non-empty, non-comment line (the subject).
+  let subjectIndex = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (trimmed && !trimmed.startsWith("#")) {
+      subjectIndex = i;
+      break;
+    }
+  }
+
+  if (subjectIndex === -1) return message;
+
+  lines[subjectIndex] = normalizeSubject(lines[subjectIndex]);
+  return lines.join("\n");
+}
+
+module.exports = {
+  normalizeSubject,
+  normalizeMessage,
+  gerundToImperative,
+  capitalize,
+  GERUND_MAP,
+  MAX_SUBJECT_LENGTH,
+  CONVENTIONAL_PREFIXES,
+};
