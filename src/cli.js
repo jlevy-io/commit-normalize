@@ -12,11 +12,18 @@ const { normalizeMessage } = require("./normalize");
 
 const args = process.argv.slice(2);
 
+if (args.includes("--version") || args.includes("-V")) {
+  const { version } = require("../package.json");
+  console.log(version);
+  process.exit(0);
+}
+
 if (args.includes("--help") || args.includes("-h")) {
   console.log(`Usage:
   commit-normalize <file>       Normalize commit message in-place (git hook mode)
   echo "msg" | commit-normalize Normalize from stdin, write to stdout
-  commit-normalize --help       Show this help`);
+  commit-normalize --help       Show this help
+  commit-normalize --version    Show version`);
   process.exit(0);
 }
 
