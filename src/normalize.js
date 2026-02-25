@@ -79,6 +79,86 @@ const GERUND_MAP = {
   restoring: "Restore",
 };
 
+// Common past-tense-to-imperative mappings.
+// Covers regular (-ed) and common irregular past tenses used in commit messages.
+const PAST_TENSE_MAP = {
+  added: "Add",
+  removed: "Remove",
+  fixed: "Fix",
+  updated: "Update",
+  changed: "Change",
+  created: "Create",
+  deleted: "Delete",
+  moved: "Move",
+  renamed: "Rename",
+  refactored: "Refactor",
+  improved: "Improve",
+  implemented: "Implement",
+  introduced: "Introduce",
+  handled: "Handle",
+  enabled: "Enable",
+  disabled: "Disable",
+  replaced: "Replace",
+  merged: "Merge",
+  converted: "Convert",
+  migrated: "Migrate",
+  upgraded: "Upgrade",
+  downgraded: "Downgrade",
+  configured: "Configure",
+  made: "Make",
+  ran: "Run",
+  tested: "Test",
+  logged: "Log",
+  supported: "Support",
+  bumped: "Bump",
+  cleaned: "Clean",
+  dropped: "Drop",
+  wrapped: "Wrap",
+  loaded: "Load",
+  built: "Build",
+  formatted: "Format",
+  committed: "Commit",
+  skipped: "Skip",
+  pinned: "Pin",
+  shipped: "Ship",
+  stripped: "Strip",
+  stopped: "Stop",
+  mapped: "Map",
+  tagged: "Tag",
+  flagged: "Flag",
+  trimmed: "Trim",
+  scanned: "Scan",
+  planned: "Plan",
+  patched: "Patch",
+  watched: "Watch",
+  caught: "Catch",
+  fetched: "Fetch",
+  matched: "Match",
+  launched: "Launch",
+  dispatched: "Dispatch",
+  published: "Publish",
+  finished: "Finish",
+  established: "Establish",
+  deprecated: "Deprecate",
+  generated: "Generate",
+  validated: "Validate",
+  initialized: "Initialize",
+  normalized: "Normalize",
+  serialized: "Serialize",
+  optimized: "Optimize",
+  synchronized: "Synchronize",
+  documented: "Document",
+  abstracted: "Abstract",
+  extracted: "Extract",
+  restructured: "Restructure",
+  rewrote: "Rewrite",
+  reverted: "Revert",
+  restored: "Restore",
+  set: "Set",
+  got: "Get",
+  split: "Split",
+};
+
 const MAX_SUBJECT_LENGTH = 72;
 
 // Conventional commit prefixes that should be preserved as-is (lowercase).
@@ -123,6 +203,19 @@ function gerundToImperative(word) {
   return capitalize(word);
 }
 
+/**
+ * Convert a past-tense verb to imperative form.
+ * Only uses the explicit lookup table to avoid false positives on
+ * words that happen to end in "-ed" but are not past tenses (e.g. "speed", "need").
+ */
+function pastTenseToImperative(word) {
+  const lower = word.toLowerCase();
+  if (PAST_TENSE_MAP[lower]) {
+    return PAST_TENSE_MAP[lower];
+  }
+  return null; // Return null to signal no match (caller decides fallback).
+}
+
 function capitalize(str) {
   if (!str) return str;
   return str.charAt(0).toUpperCase() + str.slice(1);
@@ -160,12 +253,19 @@ function normalizeSubject(subject) {
     line = conventionalMatch[3].trim();
   }
 
-  // Step 3: Convert leading gerund to imperative.
+  // Step 3: Convert leading gerund or past tense to imperative.
   if (line) {
     const words = line.split(/\s+/);
-    if (words.length > 0 && words[0].toLowerCase().endsWith("ing") && words[0].length > 3) {
-      words[0] = gerundToImperative(words[0]);
-      line = words.join(" ");
+    if (words.length > 0) {
+      const first = words[0];
+      const pastImperative = pastTenseToImperative(first);
+      if (pastImperative) {
+        words[0] = pastImperative;
+        line = words.join(" ");
+      } else if (first.toLowerCase().endsWith("ing") && first.length > 3) {
+        words[0] = gerundToImperative(first);
+        line = words.join(" ");
+      }
     }
   }
 
@@ -225,8 +325,10 @@ module.exports = {
   normalizeSubject,
   normalizeMessage,
   gerundToImperative,
+  pastTenseToImperative,
   capitalize,
   GERUND_MAP,
+  PAST_TENSE_MAP,
   MAX_SUBJECT_LENGTH,
   CONVENTIONAL_PREFIXES,
 };

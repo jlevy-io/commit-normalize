@@ -10,9 +10,10 @@ A git `commit-msg` hook and CLI tool that standardizes commit message format.
    - `ENG-123: ...` -> `[ENG-123] ...`
 2. **Conventional commit prefixes** (`feat:`, `fix:`, `chore:`, etc.) are recognized and preserved
 3. **Leading gerunds** are converted to imperative mood (`adding` -> `Add`)
-4. **First letter** of the subject is capitalized (unless a conventional prefix is present)
-5. **Trailing periods** are removed from the subject line
-6. **Subject line** is truncated to 72 characters
+4. **Leading past tenses** are converted to imperative mood (`Added` -> `Add`, `Fixed` -> `Fix`)
+5. **First letter** of the subject is capitalized (unless a conventional prefix is present)
+6. **Trailing periods** are removed from the subject line
+7. **Subject line** is truncated to 72 characters
 
 Only the subject line (first non-comment line) is modified. The message body is preserved as-is.
 
@@ -28,10 +29,13 @@ This installs a `commit-msg` hook that automatically normalizes messages on ever
 
 ```bash
 # Normalize a file in place (hook mode)
-commit-normalize .git/COMMIT_EDITMSG
+node src/cli.js .git/COMMIT_EDITMSG
 
 # Pipe mode
-echo "adding new feature." | npx commit-normalize
+echo "adding new feature." | node src/cli.js
+
+# Show version
+node src/cli.js --version
 ```
 
 ## Run Tests

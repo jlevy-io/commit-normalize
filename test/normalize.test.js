@@ -6,6 +6,7 @@ const {
   normalizeSubject,
   normalizeMessage,
   gerundToImperative,
+  pastTenseToImperative,
   capitalize,
 } = require("../src/normalize");
 
@@ -59,6 +60,40 @@ describe("gerundToImperative", () => {
 
   it("returns unknown -ing words capitalized but unmodified", () => {
     assert.equal(gerundToImperative("frobnicating"), "Frobnicating");
+  });
+});
+
+// -- pastTenseToImperative --
+
+describe("pastTenseToImperative", () => {
+  it("converts common past-tense verbs from the map", () => {
+    assert.equal(pastTenseToImperative("added"), "Add");
+    assert.equal(pastTenseToImperative("fixed"), "Fix");
+    assert.equal(pastTenseToImperative("removed"), "Remove");
+    assert.equal(pastTenseToImperative("refactored"), "Refactor");
+  });
+
+  it("is case-insensitive", () => {
+    assert.equal(pastTenseToImperative("Added"), "Add");
+    assert.equal(pastTenseToImperative("FIXED"), "Fix");
+  });
+
+  it("handles irregular past tenses", () => {
+    assert.equal(pastTenseToImperative("built"), "Build");
+    assert.equal(pastTenseToImperative("made"), "Make");
+    assert.equal(pastTenseToImperative("ran"), "Run");
+    assert.equal(pastTenseToImperative("got"), "Get");
+    assert.equal(pastTenseToImperative("set"), "Set");
+    assert.equal(pastTenseToImperative("split"), "Split");
+    assert.equal(pastTenseToImperative("caught"), "Catch");
+    assert.equal(pastTenseToImperative("rewrote"), "Rewrite");
+  });
+
+  it("returns null for unknown words", () => {
+    assert.equal(pastTenseToImperative("speed"), null);
+    assert.equal(pastTenseToImperative("need"), null);
+    assert.equal(pastTenseToImperative("feed"), null);
+    assert.equal(pastTenseToImperative("red"), null);
   });
 });
 
@@ -133,6 +168,41 @@ describe("normalizeSubject", () => {
 
   it("handles a subject that is already correct", () => {
     assert.equal(normalizeSubject("Add new feature"), "Add new feature");
+  });
+
+  it("converts leading past tense to imperative", () => {
+    assert.equal(normalizeSubject("Added new feature"), "Add new feature");
+    assert.equal(normalizeSubject("Fixed broken test"), "Fix broken test");
+    assert.equal(normalizeSubject("Updated dependencies"), "Update dependencies");
+  });
+
+  it("converts irregular past tenses in subject", () => {
+    assert.equal(normalizeSubject("Built the project"), "Build the project");
+    assert.equal(normalizeSubject("Made the change"), "Make the change");
+    assert.equal(normalizeSubject("Rewrote the parser"), "Rewrite the parser");
+  });
+
+  it("does not mangle non-past-tense words ending in -ed", () => {
+    assert.equal(normalizeSubject("Speed up tests"), "Speed up tests");
+    assert.equal(normalizeSubject("Need more coverage"), "Need more coverage");
+  });
+
+  it("converts past tense after conventional prefix", () => {
+    assert.equal(
+      normalizeSubject("feat: added new button"),
+      "feat: Add new button"
+    );
+    assert.equal(
+      normalizeSubject("fix: fixed the crash"),
+      "fix: Fix the crash"
+    );
+  });
+
+  it("converts past tense with ticket reference", () => {
+    assert.equal(
+      normalizeSubject("[ENG-100] added feature"),
+      "[ENG-100] Add feature"
+    );
   });
 });
 
@@ -241,6 +311,12 @@ describe("normalizeMessage", () => {
   it("preserves conventional commit prefix in full message", () => {
     const input = "feat: adding login page\n\nImplements OAuth flow.";
     const expected = "feat: Add login page\n\nImplements OAuth flow.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+
+  it("converts past tense in full message subject", () => {
+    const input = "Added new endpoint.\n\nDetailed description of changes.";
+    const expected = "Add new endpoint\n\nDetailed description of changes.";
     assert.equal(normalizeMessage(input), expected);
   });
 });
