@@ -7,6 +7,7 @@ const {
   normalizeMessage,
   gerundToImperative,
   pastTenseToImperative,
+  thirdPersonToImperative,
   capitalize,
 } = require("../src/normalize");
 
@@ -94,6 +95,50 @@ describe("pastTenseToImperative", () => {
     assert.equal(pastTenseToImperative("need"), null);
     assert.equal(pastTenseToImperative("feed"), null);
     assert.equal(pastTenseToImperative("red"), null);
+  });
+});
+
+// -- thirdPersonToImperative --
+
+describe("thirdPersonToImperative", () => {
+  it("converts common third-person singular verbs from the map", () => {
+    assert.equal(thirdPersonToImperative("adds"), "Add");
+    assert.equal(thirdPersonToImperative("fixes"), "Fix");
+    assert.equal(thirdPersonToImperative("removes"), "Remove");
+    assert.equal(thirdPersonToImperative("refactors"), "Refactor");
+    assert.equal(thirdPersonToImperative("updates"), "Update");
+  });
+
+  it("is case-insensitive", () => {
+    assert.equal(thirdPersonToImperative("Adds"), "Add");
+    assert.equal(thirdPersonToImperative("FIXES"), "Fix");
+    assert.equal(thirdPersonToImperative("Updates"), "Update");
+  });
+
+  it("handles -es and -ches/-shes forms", () => {
+    assert.equal(thirdPersonToImperative("patches"), "Patch");
+    assert.equal(thirdPersonToImperative("watches"), "Watch");
+    assert.equal(thirdPersonToImperative("catches"), "Catch");
+    assert.equal(thirdPersonToImperative("fetches"), "Fetch");
+    assert.equal(thirdPersonToImperative("dispatches"), "Dispatch");
+    assert.equal(thirdPersonToImperative("publishes"), "Publish");
+    assert.equal(thirdPersonToImperative("establishes"), "Establish");
+  });
+
+  it("handles irregular-sounding forms", () => {
+    assert.equal(thirdPersonToImperative("rewrites"), "Rewrite");
+    assert.equal(thirdPersonToImperative("builds"), "Build");
+    assert.equal(thirdPersonToImperative("makes"), "Make");
+    assert.equal(thirdPersonToImperative("runs"), "Run");
+    assert.equal(thirdPersonToImperative("gets"), "Get");
+    assert.equal(thirdPersonToImperative("sets"), "Set");
+  });
+
+  it("returns null for unknown words", () => {
+    assert.equal(thirdPersonToImperative("series"), null);
+    assert.equal(thirdPersonToImperative("process"), null);
+    assert.equal(thirdPersonToImperative("access"), null);
+    assert.equal(thirdPersonToImperative("address"), null);
   });
 });
 
@@ -185,6 +230,35 @@ describe("normalizeSubject", () => {
   it("does not mangle non-past-tense words ending in -ed", () => {
     assert.equal(normalizeSubject("Speed up tests"), "Speed up tests");
     assert.equal(normalizeSubject("Need more coverage"), "Need more coverage");
+  });
+
+  it("converts leading third-person singular to imperative", () => {
+    assert.equal(normalizeSubject("Adds new feature"), "Add new feature");
+    assert.equal(normalizeSubject("Fixes broken test"), "Fix broken test");
+    assert.equal(normalizeSubject("Updates dependencies"), "Update dependencies");
+  });
+
+  it("converts third-person after conventional prefix", () => {
+    assert.equal(
+      normalizeSubject("feat: adds new button"),
+      "feat: Add new button"
+    );
+    assert.equal(
+      normalizeSubject("fix: fixes the crash"),
+      "fix: Fix the crash"
+    );
+  });
+
+  it("converts third-person with ticket reference", () => {
+    assert.equal(
+      normalizeSubject("[ENG-100] adds feature"),
+      "[ENG-100] Add feature"
+    );
+  });
+
+  it("does not mangle non-verb words ending in -s", () => {
+    assert.equal(normalizeSubject("Process the queue"), "Process the queue");
+    assert.equal(normalizeSubject("Access control update"), "Access control update");
   });
 
   it("converts past tense after conventional prefix", () => {
@@ -316,6 +390,12 @@ describe("normalizeMessage", () => {
 
   it("converts past tense in full message subject", () => {
     const input = "Added new endpoint.\n\nDetailed description of changes.";
+    const expected = "Add new endpoint\n\nDetailed description of changes.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+
+  it("converts third-person singular in full message subject", () => {
+    const input = "Adds new endpoint.\n\nDetailed description of changes.";
     const expected = "Add new endpoint\n\nDetailed description of changes.";
     assert.equal(normalizeMessage(input), expected);
   });

@@ -11,9 +11,10 @@ A git `commit-msg` hook and CLI tool that standardizes commit message format.
 2. **Conventional commit prefixes** (`feat:`, `fix:`, `chore:`, etc.) are recognized and preserved
 3. **Leading gerunds** are converted to imperative mood (`adding` -> `Add`)
 4. **Leading past tenses** are converted to imperative mood (`Added` -> `Add`, `Fixed` -> `Fix`)
-5. **First letter** of the subject is capitalized (unless a conventional prefix is present)
-6. **Trailing periods** are removed from the subject line
-7. **Subject line** is truncated to 72 characters
+5. **Leading third-person singular** verbs are converted to imperative mood (`Adds` -> `Add`, `Fixes` -> `Fix`)
+6. **First letter** of the subject is capitalized (unless a conventional prefix is present)
+7. **Trailing periods** are removed from the subject line
+8. **Subject line** is truncated to 72 characters
 
 Only the subject line (first non-comment line) is modified. The message body is preserved as-is.
 

@@ -159,6 +159,86 @@ const PAST_TENSE_MAP = {
   split: "Split",
 };
 
+// Common third-person singular present tense to imperative mappings.
+// Covers verbs like "Adds", "Fixes", "Updates" commonly found in commit messages.
+const THIRD_PERSON_MAP = {
+  adds: "Add",
+  removes: "Remove",
+  fixes: "Fix",
+  updates: "Update",
+  changes: "Change",
+  creates: "Create",
+  deletes: "Delete",
+  moves: "Move",
+  renames: "Rename",
+  refactors: "Refactor",
+  improves: "Improve",
+  implements: "Implement",
+  introduces: "Introduce",
+  handles: "Handle",
+  enables: "Enable",
+  disables: "Disable",
+  replaces: "Replace",
+  merges: "Merge",
+  splits: "Split",
+  converts: "Convert",
+  migrates: "Migrate",
+  upgrades: "Upgrade",
+  downgrades: "Downgrade",
+  configures: "Configure",
+  sets: "Set",
+  gets: "Get",
+  makes: "Make",
+  runs: "Run",
+  tests: "Test",
+  logs: "Log",
+  supports: "Support",
+  bumps: "Bump",
+  cleans: "Clean",
+  drops: "Drop",
+  wraps: "Wrap",
+  loads: "Load",
+  builds: "Build",
+  formats: "Format",
+  commits: "Commit",
+  skips: "Skip",
+  pins: "Pin",
+  ships: "Ship",
+  strips: "Strip",
+  stops: "Stop",
+  maps: "Map",
+  tags: "Tag",
+  flags: "Flag",
+  trims: "Trim",
+  scans: "Scan",
+  plans: "Plan",
+  patches: "Patch",
+  watches: "Watch",
+  catches: "Catch",
+  fetches: "Fetch",
+  matches: "Match",
+  launches: "Launch",
+  dispatches: "Dispatch",
+  publishes: "Publish",
+  finishes: "Finish",
+  establishes: "Establish",
+  deprecates: "Deprecate",
+  generates: "Generate",
+  validates: "Validate",
+  initializes: "Initialize",
+  normalizes: "Normalize",
+  serializes: "Serialize",
+  optimizes: "Optimize",
+  synchronizes: "Synchronize",
+  documents: "Document",
+  abstracts: "Abstract",
+  extracts: "Extract",
+  restructures: "Restructure",
+  rewrites: "Rewrite",
+  reverts: "Revert",
+  restores: "Restore",
+};
+
 const MAX_SUBJECT_LENGTH = 72;
 
 // Conventional commit prefixes that should be preserved as-is (lowercase).
@@ -216,6 +296,19 @@ function pastTenseToImperative(word) {
   return null; // Return null to signal no match (caller decides fallback).
 }
 
+/**
+ * Convert a third-person singular present tense verb to imperative form.
+ * Only uses the explicit lookup table to avoid false positives on
+ * words that happen to end in "-s" or "-es" but are not third-person verbs.
+ */
+function thirdPersonToImperative(word) {
+  const lower = word.toLowerCase();
+  if (THIRD_PERSON_MAP[lower]) {
+    return THIRD_PERSON_MAP[lower];
+  }
+  return null; // Return null to signal no match (caller decides fallback).
+}
+
 function capitalize(str) {
   if (!str) return str;
   return str.charAt(0).toUpperCase() + str.slice(1);
@@ -227,7 +320,7 @@ function capitalize(str) {
  * Rules applied (in order):
  * 1. Extract and standardize ticket reference to "[TICKET-123] " prefix
  * 2. Recognize and preserve conventional commit prefixes (feat, fix, etc.)
- * 3. Convert leading gerund to imperative mood
+ * 3. Convert leading verb to imperative mood (past tense, third-person singular, or gerund)
  * 4. Capitalize the first letter of the subject (unless conventional prefix)
  * 5. Remove trailing period from subject
  * 6. Truncate subject to 72 characters (with ellipsis)
@@ -253,7 +346,7 @@ function normalizeSubject(subject) {
     line = conventionalMatch[3].trim();
   }
 
-  // Step 3: Convert leading gerund or past tense to imperative.
+  // Step 3: Convert leading verb to imperative (past tense, third-person, or gerund).
   if (line) {
     const words = line.split(/\s+/);
     if (words.length > 0) {
@@ -262,9 +355,15 @@ function normalizeSubject(subject) {
       if (pastImperative) {
         words[0] = pastImperative;
         line = words.join(" ");
-      } else if (first.toLowerCase().endsWith("ing") && first.length > 3) {
-        words[0] = gerundToImperative(first);
-        line = words.join(" ");
+      } else {
+        const thirdPersonImperative = thirdPersonToImperative(first);
+        if (thirdPersonImperative) {
+          words[0] = thirdPersonImperative;
+          line = words.join(" ");
+        } else if (first.toLowerCase().endsWith("ing") && first.length > 3) {
+          words[0] = gerundToImperative(first);
+          line = words.join(" ");
+        }
       }
     }
   }
@@ -326,9 +425,11 @@ module.exports = {
   normalizeMessage,
   gerundToImperative,
   pastTenseToImperative,
+  thirdPersonToImperative,
   capitalize,
   GERUND_MAP,
   PAST_TENSE_MAP,
+  THIRD_PERSON_MAP,
   MAX_SUBJECT_LENGTH,
   CONVENTIONAL_PREFIXES,
 };
