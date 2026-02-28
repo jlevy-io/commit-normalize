@@ -309,6 +309,13 @@ function thirdPersonToImperative(word) {
   return null; // Return null to signal no match (caller decides fallback).
 }
 
+/**
+ * Capitalize the first character of a string.
+ * Returns the original value unchanged for empty/falsy input.
+ *
+ * @param {string} str
+ * @returns {string}
+ */
 function capitalize(str) {
   if (!str) return str;
   return str.charAt(0).toUpperCase() + str.slice(1);
