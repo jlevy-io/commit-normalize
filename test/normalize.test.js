@@ -2,6 +2,10 @@
 
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
 const {
   normalizeSubject,
   normalizeMessage,
@@ -398,5 +402,96 @@ describe("normalizeMessage", () => {
     const input = "Adds new endpoint.\n\nDetailed description of changes.";
     const expected = "Add new endpoint\n\nDetailed description of changes.";
     assert.equal(normalizeMessage(input), expected);
+  });
+});
+
+// -- blank line enforcement --
+
+describe("blank line enforcement", () => {
+  it("inserts a blank line between subject and body when missing", () => {
+    const input = "Fix the bug\nBody starts here.";
+    const expected = "Fix the bug\n\nBody starts here.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+
+  it("preserves an already-present blank line between subject and body", () => {
+    const input = "Fix the bug\n\nBody starts here.";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("does not add a blank line for single-line messages", () => {
+    const input = "Fix the bug";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("does not add a blank line when subject is followed only by comments", () => {
+    const input = "Fix the bug\n# This is a comment";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("inserts blank line even when comments sit between subject and body", () => {
+    const input = "Fix the bug\n# comment\nBody text.";
+    const expected = "Fix the bug\n\n# comment\nBody text.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+
+  it("handles subject followed by multiple blank lines and body", () => {
+    const input = "Fix the bug\n\n\nBody starts here.";
+    assert.equal(normalizeMessage(input), input);
+  });
+});
+
+// -- --check CLI mode --
+
+describe("--check CLI mode", () => {
+  const cli = path.resolve(__dirname, "../src/cli.js");
+
+  function writeTemp(content) {
+    const tmp = path.join(os.tmpdir(), `commit-normalize-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    fs.writeFileSync(tmp, content, "utf8");
+    return tmp;
+  }
+
+  it("exits 0 when message is already normalized", () => {
+    const tmp = writeTemp("Fix the bug\n\nBody here.\n");
+    try {
+      const out = execFileSync(process.execPath, [cli, "--check", tmp], { encoding: "utf8" });
+      assert.equal(out, "Fix the bug\n\nBody here.\n");
+    } finally {
+      fs.unlinkSync(tmp);
+    }
+  });
+
+  it("exits 1 when message would be changed", () => {
+    const tmp = writeTemp("adding stuff.\n\nBody here.\n");
+    try {
+      let stdout;
+      try {
+        stdout = execFileSync(process.execPath, [cli, "--check", tmp], { encoding: "utf8" });
+        assert.fail("Expected non-zero exit code");
+      } catch (err) {
+        assert.equal(err.status, 1);
+        stdout = err.stdout;
+      }
+      assert.equal(stdout, "Add stuff\n\nBody here.\n");
+      // Verify original file was NOT modified.
+      assert.equal(fs.readFileSync(tmp, "utf8"), "adding stuff.\n\nBody here.\n");
+    } finally {
+      fs.unlinkSync(tmp);
+    }
+  });
+
+  it("does not modify the file in --check mode", () => {
+    const tmp = writeTemp("fixed the bug.\n");
+    try {
+      try {
+        execFileSync(process.execPath, [cli, "--check", tmp], { encoding: "utf8" });
+      } catch (_) {
+        // exit 1 expected
+      }
+      assert.equal(fs.readFileSync(tmp, "utf8"), "fixed the bug.\n");
+    } finally {
+      fs.unlinkSync(tmp);
+    }
   });
 });
