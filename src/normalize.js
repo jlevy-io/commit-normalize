@@ -417,6 +417,29 @@ function normalizeMessage(message) {
   if (subjectIndex === -1) return message;
 
   lines[subjectIndex] = normalizeSubject(lines[subjectIndex]);
+
+  // Ensure a blank line separates the subject from the body.
+  // Look past any comment lines immediately after the subject to find the
+  // next content line.  If that content line is not preceded by a blank
+  // separator, insert one right after the subject.
+  if (subjectIndex < lines.length - 1) {
+    let nextContentIndex = -1;
+    let hasBlankBefore = false;
+    for (let i = subjectIndex + 1; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (trimmed.startsWith("#")) continue; // skip comments
+      if (trimmed === "") {
+        hasBlankBefore = true;
+        continue;
+      }
+      nextContentIndex = i;
+      break;
+    }
+    if (nextContentIndex !== -1 && !hasBlankBefore) {
+      lines.splice(subjectIndex + 1, 0, "");
+    }
+  }
+
   return lines.join("\n");
 }
 
