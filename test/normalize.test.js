@@ -13,6 +13,11 @@ const {
   pastTenseToImperative,
   thirdPersonToImperative,
   capitalize,
+  VERBS,
+  GERUND_MAP,
+  PAST_TENSE_MAP,
+  THIRD_PERSON_MAP,
+  SPECIAL_PREFIX_RE,
 } = require("../src/normalize");
 
 // -- capitalize --
@@ -492,6 +497,118 @@ describe("--check CLI mode", () => {
       assert.equal(fs.readFileSync(tmp, "utf8"), "fixed the bug.\n");
     } finally {
       fs.unlinkSync(tmp);
+    }
+  });
+});
+
+// -- special git prefix handling --
+
+describe("special git prefix handling", () => {
+  it("preserves merge commits unchanged", () => {
+    const input = "Merge branch 'feature' into main";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("preserves merge commits with remote tracking", () => {
+    const input = "Merge remote-tracking branch 'origin/main'";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("preserves merge pull request messages", () => {
+    const input = "Merge pull request #42 from user/feature\n\nAdd new feature";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("preserves revert commits unchanged", () => {
+    const input = 'Revert "Add broken feature"\n\nThis reverts commit abc123.';
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("preserves fixup! commits unchanged", () => {
+    const input = "fixup! Add user authentication";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("preserves squash! commits unchanged", () => {
+    const input = "squash! Add user authentication";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("preserves amend! commits unchanged", () => {
+    const input = "amend! Add user authentication";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("does not treat 'Merging' as a special prefix (gerund converted)", () => {
+    assert.equal(normalizeMessage("Merging two branches"), "Merge two branches");
+  });
+
+  it("does not treat 'Reverted' as a special prefix (past tense converted)", () => {
+    assert.equal(normalizeMessage("Reverted the change"), "Revert the change");
+  });
+
+  it("preserves special prefixes with body and comments", () => {
+    const input = "Merge branch 'dev' into main\n\nResolves conflicts in README.";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("preserves special prefixes preceded by comment lines", () => {
+    const input = "# comment\nMerge branch 'feature' into main";
+    assert.equal(normalizeMessage(input), input);
+  });
+});
+
+// -- VERBS source list and derived maps --
+
+describe("VERBS source list consistency", () => {
+  it("GERUND_MAP has exactly one entry per VERBS entry", () => {
+    assert.equal(Object.keys(GERUND_MAP).length, VERBS.length);
+  });
+
+  it("PAST_TENSE_MAP has exactly one entry per VERBS entry", () => {
+    assert.equal(Object.keys(PAST_TENSE_MAP).length, VERBS.length);
+  });
+
+  it("THIRD_PERSON_MAP has exactly one entry per VERBS entry", () => {
+    assert.equal(Object.keys(THIRD_PERSON_MAP).length, VERBS.length);
+  });
+
+  it("every VERBS entry produces correct GERUND_MAP lookup", () => {
+    for (const v of VERBS) {
+      assert.equal(GERUND_MAP[v.gerund], v.imperative,
+        `GERUND_MAP["${v.gerund}"] should be "${v.imperative}"`);
+    }
+  });
+
+  it("every VERBS entry produces correct PAST_TENSE_MAP lookup", () => {
+    for (const v of VERBS) {
+      assert.equal(PAST_TENSE_MAP[v.past], v.imperative,
+        `PAST_TENSE_MAP["${v.past}"] should be "${v.imperative}"`);
+    }
+  });
+
+  it("every VERBS entry produces correct THIRD_PERSON_MAP lookup", () => {
+    for (const v of VERBS) {
+      assert.equal(THIRD_PERSON_MAP[v.thirdPerson], v.imperative,
+        `THIRD_PERSON_MAP["${v.thirdPerson}"] should be "${v.imperative}"`);
+    }
+  });
+
+  it("all gerund keys are lowercase", () => {
+    for (const key of Object.keys(GERUND_MAP)) {
+      assert.equal(key, key.toLowerCase(), `GERUND_MAP key "${key}" is not lowercase`);
+    }
+  });
+
+  it("all past-tense keys are lowercase", () => {
+    for (const key of Object.keys(PAST_TENSE_MAP)) {
+      assert.equal(key, key.toLowerCase(), `PAST_TENSE_MAP key "${key}" is not lowercase`);
+    }
+  });
+
+  it("all third-person keys are lowercase", () => {
+    for (const key of Object.keys(THIRD_PERSON_MAP)) {
+      assert.equal(key, key.toLowerCase(), `THIRD_PERSON_MAP key "${key}" is not lowercase`);
     }
   });
 });

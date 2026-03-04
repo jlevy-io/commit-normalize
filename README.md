@@ -19,6 +19,8 @@ A git `commit-msg` hook and CLI tool that standardizes commit message format.
 
 Only the subject line (first non-comment line) is modified. The message body is preserved as-is.
 
+**Special git prefixes** are preserved unchanged — merge commits (`Merge ...`), revert commits (`Revert ...`), and interactive-rebase prefixes (`fixup!`, `squash!`, `amend!`) are never modified.
+
 ## Install as Git Hook
 
 ```bash
