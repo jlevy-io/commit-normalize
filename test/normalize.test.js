@@ -282,6 +282,21 @@ describe("normalizeSubject", () => {
       "[ENG-100] Add feature"
     );
   });
+
+  it("collapses multiple spaces to a single space", () => {
+    assert.equal(normalizeSubject("Fix  the   bug"), "Fix the bug");
+  });
+
+  it("collapses excess whitespace with conventional prefix", () => {
+    assert.equal(
+      normalizeSubject("feat:  add   new  button"),
+      "feat: add new button"
+    );
+  });
+
+  it("trims leading and trailing spaces in subject", () => {
+    assert.equal(normalizeSubject("  Fix the bug  "), "Fix the bug");
+  });
 });
 
 // -- conventional commit prefixes --
@@ -348,6 +363,35 @@ describe("conventional commit prefixes", () => {
       const result = normalizeSubject(`${type}: do something`);
       assert.equal(result, `${type}: do something`, `Failed for type: ${type}`);
     }
+  });
+
+  it("preserves breaking change indicator without scope", () => {
+    assert.equal(normalizeSubject("feat!: drop old API"), "feat!: drop old API");
+  });
+
+  it("preserves breaking change indicator with scope", () => {
+    assert.equal(
+      normalizeSubject("fix(api)!: change response format"),
+      "fix(api)!: change response format"
+    );
+  });
+
+  it("still converts verbs after breaking change prefix", () => {
+    assert.equal(
+      normalizeSubject("feat!: adding new API"),
+      "feat!: Add new API"
+    );
+    assert.equal(
+      normalizeSubject("refactor(core)!: removed legacy code"),
+      "refactor(core)!: Remove legacy code"
+    );
+  });
+
+  it("combines ticket reference with breaking change prefix", () => {
+    assert.equal(
+      normalizeSubject("[ENG-100] feat!: drop old endpoint"),
+      "[ENG-100] feat!: drop old endpoint"
+    );
   });
 });
 

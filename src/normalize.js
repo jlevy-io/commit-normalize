@@ -264,9 +264,10 @@ const CONVENTIONAL_PREFIXES = new Set([
 const TICKET_RE =
   /^\[?([A-Z]+-\d+)\]?[\s/:\-]*(.*)$/;
 
-// Matches a conventional commit prefix line: "type: message" or "type(scope): message"
+// Matches a conventional commit prefix line: "type: message", "type(scope): message",
+// "type!: message", or "type(scope)!: message" (breaking change indicator per Conventional Commits spec).
 const CONVENTIONAL_RE =
-  /^([a-z]+)(\([^)]*\))?:\s*(.*)$/;
+  /^([a-z]+)(\([^)]*\))?(!)?\s*:\s*(.*)$/;
 
 /**
  * Convert a gerund (present participle) to imperative form.
@@ -319,11 +320,12 @@ function capitalize(str) {
  *
  * Rules applied (in order):
  * 1. Extract and standardize ticket reference to "[TICKET-123] " prefix
- * 2. Recognize and preserve conventional commit prefixes (feat, fix, etc.)
+ * 2. Recognize and preserve conventional commit prefixes (feat, fix, etc.), including breaking change indicator (!)
  * 3. Convert leading verb to imperative mood (past tense, third-person singular, or gerund)
  * 4. Capitalize the first letter of the subject (unless conventional prefix)
  * 5. Remove trailing period from subject
- * 6. Truncate subject to 72 characters (with ellipsis)
+ * 6. Collapse excess whitespace in subject
+ * 7. Truncate subject to 72 characters (with ellipsis)
  */
 function normalizeSubject(subject) {
   if (!subject || !subject.trim()) return subject;
@@ -342,8 +344,8 @@ function normalizeSubject(subject) {
   const conventionalMatch = line.match(CONVENTIONAL_RE);
   let conventionalPrefix = null;
   if (conventionalMatch && CONVENTIONAL_PREFIXES.has(conventionalMatch[1])) {
-    conventionalPrefix = conventionalMatch[1] + (conventionalMatch[2] || "") + ":";
-    line = conventionalMatch[3].trim();
+    conventionalPrefix = conventionalMatch[1] + (conventionalMatch[2] || "") + (conventionalMatch[3] || "") + ":";
+    line = conventionalMatch[4].trim();
   }
 
   // Step 3: Convert leading verb to imperative (past tense, third-person, or gerund).
@@ -376,17 +378,20 @@ function normalizeSubject(subject) {
   // Step 5: Remove trailing period.
   line = line.replace(/\.+$/, "");
 
-  // Step 6: Reassemble with conventional prefix if present.
+  // Step 6: Collapse excess whitespace in subject.
+  line = line.replace(/ {2,}/g, " ").trim();
+
+  // Step 7: Reassemble with conventional prefix if present.
   if (conventionalPrefix) {
     line = line ? `${conventionalPrefix} ${line}` : conventionalPrefix;
   }
 
-  // Step 7: Prepend ticket reference in standard format.
+  // Step 8: Prepend ticket reference in standard format.
   if (ticket) {
     line = line ? `[${ticket}] ${line}` : `[${ticket}]`;
   }
 
-  // Step 8: Truncate to max length.
+  // Step 9: Truncate to max length.
   if (line.length > MAX_SUBJECT_LENGTH) {
     line = line.slice(0, MAX_SUBJECT_LENGTH - 3) + "...";
   }
