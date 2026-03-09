@@ -1,0 +1,14 @@
+{
+  "name": "commit-normalize",
+  "version": "1.0.0",
+  "description": "Standardize git commit message format: imperative mood, capitalized subject, consistent ticket references",
+  "main": "src/normalize.js",
+  "bin": {
+    "commit-normalize": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test test/normalize.test.js test/cli.test.js"
+  },
+  "keywords": ["git", "commit", "hook", "normalize"],
+  "license": "MIT"
+}
