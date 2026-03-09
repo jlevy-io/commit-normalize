@@ -396,8 +396,10 @@ function normalizeSubject(subject) {
 
 /**
  * Normalize a full commit message (subject + body).
- * Only the subject line (first line) is modified.
- * Comment lines (starting with #) are preserved as-is.
+ * Rules:
+ * - The subject line (first non-comment line) is normalized.
+ * - A blank line is enforced between the subject and body.
+ * - Comment lines (starting with #) are preserved as-is.
  */
 function normalizeMessage(message) {
   if (!message || !message.trim()) return message;
@@ -417,6 +419,26 @@ function normalizeMessage(message) {
   if (subjectIndex === -1) return message;
 
   lines[subjectIndex] = normalizeSubject(lines[subjectIndex]);
+
+  // Enforce a blank line between subject and body.
+  // Find the next non-comment content line after the subject.
+  let nextContentIndex = -1;
+  let hasBlankBetween = false;
+  for (let i = subjectIndex + 1; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (!trimmed && !trimmed.startsWith("#")) {
+      hasBlankBetween = true;
+    } else if (trimmed && !trimmed.startsWith("#")) {
+      nextContentIndex = i;
+      break;
+    }
+  }
+
+  if (nextContentIndex !== -1 && !hasBlankBetween) {
+    // Body exists but no blank line separates it from subject — insert one.
+    lines.splice(nextContentIndex, 0, "");
+  }
+
   return lines.join("\n");
 }
 

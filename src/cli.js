@@ -22,29 +22,49 @@ if (args.includes("--help") || args.includes("-h")) {
   console.log(`Usage:
   commit-normalize <file>       Normalize commit message in-place (git hook mode)
   echo "msg" | commit-normalize Normalize from stdin, write to stdout
+  commit-normalize --check <file>   Exit 1 if message needs normalization (CI mode)
+  echo "msg" | commit-normalize --check  Check from stdin
   commit-normalize --help       Show this help
   commit-normalize --version    Show version`);
   process.exit(0);
 }
 
-if (args.length >= 1) {
-  // File mode: read file, normalize, write back (for commit-msg hook).
-  const filePath = args[0];
+const checkMode = args.includes("--check");
+const positionalArgs = args.filter((a) => a !== "--check");
+
+if (positionalArgs.length >= 1) {
+  const filePath = positionalArgs[0];
   try {
     const content = fs.readFileSync(filePath, "utf8");
     const normalized = normalizeMessage(content);
-    fs.writeFileSync(filePath, normalized, "utf8");
+    if (checkMode) {
+      if (content !== normalized) {
+        console.error("commit-normalize: message needs normalization");
+        process.exit(1);
+      }
+    } else {
+      // File mode: normalize in place (for commit-msg hook).
+      fs.writeFileSync(filePath, normalized, "utf8");
+    }
   } catch (err) {
     console.error(`commit-normalize: ${err.message}`);
     process.exit(1);
   }
 } else if (!process.stdin.isTTY) {
-  // Stdin mode: read from pipe, normalize, write to stdout.
+  // Stdin mode: read from pipe.
   let input = "";
   process.stdin.setEncoding("utf8");
   process.stdin.on("data", (chunk) => { input += chunk; });
   process.stdin.on("end", () => {
-    process.stdout.write(normalizeMessage(input));
+    const normalized = normalizeMessage(input);
+    if (checkMode) {
+      if (input !== normalized) {
+        console.error("commit-normalize: message needs normalization");
+        process.exit(1);
+      }
+    } else {
+      process.stdout.write(normalized);
+    }
   });
 } else {
   console.error("commit-normalize: no input. Use --help for usage.");

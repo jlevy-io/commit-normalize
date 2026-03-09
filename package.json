@@ -7,7 +7,7 @@
     "commit-normalize": "src/cli.js"
   },
   "scripts": {
-    "test": "node --test test/normalize.test.js"
+    "test": "node --test test/normalize.test.js test/cli.test.js"
   },
   "keywords": ["git", "commit", "hook", "normalize"],
   "license": "MIT"

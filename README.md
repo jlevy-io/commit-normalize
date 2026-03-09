@@ -15,6 +15,7 @@ A git `commit-msg` hook and CLI tool that standardizes commit message format.
 6. **First letter** of the subject is capitalized (unless a conventional prefix is present)
 7. **Trailing periods** are removed from the subject line
 8. **Subject line** is truncated to 72 characters
+9. **Blank line** is enforced between the subject and body (per git convention)
 
 Only the subject line (first non-comment line) is modified. The message body is preserved as-is.
 
@@ -34,6 +35,10 @@ node src/cli.js .git/COMMIT_EDITMSG
 
 # Pipe mode
 echo "adding new feature." | node src/cli.js
+
+# Check mode — exits 1 if message needs normalization (useful for CI)
+echo "fixing the bug." | node src/cli.js --check
+node src/cli.js --check .git/COMMIT_EDITMSG
 
 # Show version
 node src/cli.js --version

@@ -399,4 +399,42 @@ describe("normalizeMessage", () => {
     const expected = "Add new endpoint\n\nDetailed description of changes.";
     assert.equal(normalizeMessage(input), expected);
   });
+
+  it("inserts blank line between subject and body when missing", () => {
+    const input = "Fix the bug\nThis is the body.";
+    const expected = "Fix the bug\n\nThis is the body.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+
+  it("preserves existing blank line between subject and body", () => {
+    const input = "Fix the bug\n\nThis is the body.";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("inserts blank line even when subject also needs normalization", () => {
+    const input = "adding stuff.\nThis is the body.";
+    const expected = "Add stuff\n\nThis is the body.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+
+  it("does not insert blank line when only comment lines follow subject", () => {
+    const input = "Fix the bug\n# This is a comment";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("handles comment lines between subject and body without extra blank line", () => {
+    const input = "Fix the bug\n# comment\n\nBody text here.";
+    assert.equal(normalizeMessage(input), input);
+  });
+
+  it("inserts blank line when body follows comment gap without blank line", () => {
+    const input = "Fix the bug\n# comment\nBody text here.";
+    const expected = "Fix the bug\n# comment\n\nBody text here.";
+    assert.equal(normalizeMessage(input), expected);
+  });
+
+  it("does not insert blank line for subject-only message", () => {
+    const input = "Fix the bug";
+    assert.equal(normalizeMessage(input), input);
+  });
 });
