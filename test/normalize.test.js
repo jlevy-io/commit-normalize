@@ -142,6 +142,91 @@ describe("thirdPersonToImperative", () => {
   });
 });
 
+// -- auto-generated message passthrough --
+
+describe("auto-generated message passthrough", () => {
+  it("passes through Merge branch messages", () => {
+    assert.equal(
+      normalizeSubject("Merge branch 'feature/login'"),
+      "Merge branch 'feature/login'"
+    );
+  });
+
+  it("passes through Merge branch into messages", () => {
+    assert.equal(
+      normalizeSubject("Merge branch 'develop' into feature/auth"),
+      "Merge branch 'develop' into feature/auth"
+    );
+  });
+
+  it("passes through Merge pull request messages", () => {
+    assert.equal(
+      normalizeSubject("Merge pull request #42 from user/feature"),
+      "Merge pull request #42 from user/feature"
+    );
+  });
+
+  it("passes through Merge remote-tracking branch messages", () => {
+    assert.equal(
+      normalizeSubject("Merge remote-tracking branch 'origin/main'"),
+      "Merge remote-tracking branch 'origin/main'"
+    );
+  });
+
+  it("passes through Revert messages", () => {
+    assert.equal(
+      normalizeSubject('Revert "Add broken feature"'),
+      'Revert "Add broken feature"'
+    );
+  });
+
+  it("passes through fixup! messages", () => {
+    assert.equal(
+      normalizeSubject("fixup! Add user authentication"),
+      "fixup! Add user authentication"
+    );
+  });
+
+  it("passes through squash! messages", () => {
+    assert.equal(
+      normalizeSubject("squash! Refactor database layer"),
+      "squash! Refactor database layer"
+    );
+  });
+
+  it("still normalizes regular messages starting with Merge as a verb", () => {
+    assert.equal(
+      normalizeSubject("Merging the configs"),
+      "Merge the configs"
+    );
+  });
+});
+
+// -- whitespace collapsing --
+
+describe("whitespace collapsing", () => {
+  it("collapses multiple spaces to a single space", () => {
+    assert.equal(
+      normalizeSubject("Fix    the    bug"),
+      "Fix the bug"
+    );
+  });
+
+  it("collapses spaces combined with other normalizations", () => {
+    assert.equal(
+      normalizeSubject("added   new   feature."),
+      "Add new feature"
+    );
+  });
+
+  it("leaves single spaces unchanged", () => {
+    assert.equal(
+      normalizeSubject("Fix the bug"),
+      "Fix the bug"
+    );
+  });
+});
+
 // -- normalizeSubject --
 
 describe("normalizeSubject", () => {

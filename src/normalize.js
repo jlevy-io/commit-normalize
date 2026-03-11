@@ -241,6 +241,11 @@ const THIRD_PERSON_MAP = {
 
 const MAX_SUBJECT_LENGTH = 72;
 
+// Auto-generated commit message patterns that should pass through unmodified.
+// These follow git conventions and normalizing them would break tooling
+// (e.g. git rebase --autosquash relies on fixup!/squash! prefixes).
+const AUTO_GENERATED_RE = /^(Merge (branch|pull request|remote-tracking)|Revert "|fixup! |squash! )/;
+
 // Conventional commit prefixes that should be preserved as-is (lowercase).
 const CONVENTIONAL_PREFIXES = new Set([
   "feat",
@@ -329,6 +334,12 @@ function normalizeSubject(subject) {
   if (!subject || !subject.trim()) return subject;
 
   let line = subject.trim();
+
+  // Skip auto-generated commit messages (Merge, Revert, fixup!, squash!).
+  if (AUTO_GENERATED_RE.test(line)) return line;
+
+  // Collapse redundant internal whitespace.
+  line = line.replace(/  +/g, " ");
   let ticket = null;
 
   // Step 1: Extract ticket reference.
@@ -432,4 +443,5 @@ module.exports = {
   THIRD_PERSON_MAP,
   MAX_SUBJECT_LENGTH,
   CONVENTIONAL_PREFIXES,
+  AUTO_GENERATED_RE,
 };
